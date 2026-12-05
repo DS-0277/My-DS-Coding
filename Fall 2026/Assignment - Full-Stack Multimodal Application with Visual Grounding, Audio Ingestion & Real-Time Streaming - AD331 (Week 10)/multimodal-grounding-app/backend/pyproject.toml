@@ -1,0 +1,23 @@
+[project]
+name = "multimodal-grounding-backend"
+version = "0.1.0"
+description = "FastAPI backend for the multimodal grounding application"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.165.2",
+    "httpx>=0.29.0",
+    "openai>=3.65.0",
+    "pillow>=13.0.0",
+    "pydantic>=2.14.4",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "python-dotenv>=1.2.4",
+    "python-multipart>=0.0.34",
+    "sse-starlette>=3.7.1",
+    "uvicorn>=0.55.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"
+

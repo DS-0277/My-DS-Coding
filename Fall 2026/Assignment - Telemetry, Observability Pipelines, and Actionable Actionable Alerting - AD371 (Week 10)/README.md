@@ -30,4 +30,4 @@ The source files for this assignment are stored in the [`monitoring-logging-aler
 
 *3. YouTube Link:*
 
-The explanation is provided via the [YouTube video](https://youtu.be/I1Jwh2eHva4).
+The explanation is provided via the YouTube video: https://youtu.be/I1Jwh2eHva4

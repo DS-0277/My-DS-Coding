@@ -1,0 +1,30 @@
+groups:
+  - name: application-symptoms
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{status_code=~"5..",route!="/metrics"}[1m]))
+            /
+            sum(rate(http_requests_total{route!="/metrics"}[1m]))
+          ) > 0.05
+          and sum(rate(http_requests_total{route!="/metrics"}[1m])) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The application has a high 5xx error rate"
+          description: "More than 5% of requests have failed with 5xx responses for one minute."
+
+      - alert: HighP95Latency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(http_request_duration_seconds_bucket{route!="/metrics"}[1m])) by (le)
+          ) > 0.5
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The application has high p95 latency"
+          description: "The p95 request latency has exceeded 500ms for one minute."

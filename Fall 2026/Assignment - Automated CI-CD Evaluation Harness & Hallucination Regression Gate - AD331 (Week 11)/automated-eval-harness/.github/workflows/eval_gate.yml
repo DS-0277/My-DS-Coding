@@ -1,0 +1,48 @@
+name: Evaluation Gate
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  evaluation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: latest
+      - run: uv python install 3.11
+      - run: uv sync
+      - name: Run evaluation gate
+        id: eval
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          JUDGE_MODE: openai
+        run: |
+          set +e
+          uv run python -m src.harness --report-file artifacts/evaluation_report.md
+          status=$?
+          echo "exit_code=$status" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Comment report on pull request
+        uses: actions/github-script@v7
+        env:
+          REPORT_FILE: artifacts/evaluation_report.md
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.readFileSync(process.env.REPORT_FILE, 'utf8');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: report
+            });
+      - name: Enforce evaluation gate
+        if: always()
+        run: exit ${{ steps.eval.outputs.exit_code }}

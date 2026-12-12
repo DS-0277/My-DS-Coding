@@ -27,7 +27,7 @@ The CI/CD pipeline acts as the release gatekeeper:
 
 *4. Source Files:*
 
-No additional source files were provided for this assignment. The README records the assignment requirements and submission link.
+The implementation is included in the [`automated-eval-harness`](./automated-eval-harness) folder. It contains the benchmark dataset, evaluation engine, calibrated judge, Streamlit explorer, tests, and GitHub Actions workflow. Local secrets, the Python virtual environment, generated caches, and evaluation artifacts are excluded.
 
 *5. YouTube Link:*
 

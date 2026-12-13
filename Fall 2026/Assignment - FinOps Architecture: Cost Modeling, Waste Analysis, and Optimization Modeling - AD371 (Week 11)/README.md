@@ -1,4 +1,4 @@
-# Assignment - FinOps Architecture: Cost Modeling, Waste Analysis, and Optimization Modeling - AD371 (Week 09)
+# Assignment - FinOps Architecture: Cost Modeling, Waste Analysis, and Optimization Modeling - AD371 (Week 11)
 
 *1. Objective & Overview:*
 

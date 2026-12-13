@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f5f1">
+  <title>FinOps Cost Optimizer</title>
+  <style>
+    :root { color-scheme: light; --ink:#17251e; --muted:#69766d; --line:#dce3dc; --paper:#fff; --canvas:#f4f5f1; --green:#25684a; --mint:#e7f2e9; --amber:#fff3d6; --red:#ad5b42; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--canvas); color:var(--ink); font:15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    button, input, select { font:inherit; }
+    .shell { max-width:1200px; margin:auto; padding:28px 24px 56px; }
+    header { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; margin-bottom:26px; }
+    .eyebrow { color:var(--green); font-size:12px; font-weight:750; letter-spacing:.12em; text-transform:uppercase; }
+    h1 { margin:5px 0 4px; font-size:clamp(28px,4vw,40px); line-height:1.1; letter-spacing:-.04em; }
+    .subtitle { max-width:690px; margin:0; color:var(--muted); }
+    .draft-pill { flex:none; border:1px solid #e5c674; border-radius:99px; padding:7px 12px; background:var(--amber); color:#75530d; font-size:12px; font-weight:700; }
+    .notice { display:flex; gap:12px; align-items:flex-start; padding:14px 16px; border:1px solid #e7d9b4; border-radius:12px; background:#fff9e9; color:#654f1e; margin-bottom:20px; }
+    .notice strong { display:block; color:#4e3c12; }
+    .notice p { margin:2px 0 0; font-size:13px; }
+    .summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:20px; }
+    .card, .panel { background:var(--paper); border:1px solid var(--line); border-radius:14px; box-shadow:0 2px 8px #17251e08; }
+    .metric { padding:17px 18px; min-height:112px; }
+    .metric-label { color:var(--muted); font-size:12px; font-weight:650; }
+    .metric-value { margin-top:9px; font-size:28px; line-height:1; font-weight:750; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+    .metric-note { margin-top:7px; color:var(--muted); font-size:12px; }
+    .layout { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(300px,.75fr); gap:16px; align-items:start; }
+    .panel { padding:20px; }
+    .panel-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:18px; }
+    h2 { margin:0; font-size:18px; letter-spacing:-.02em; }
+    .panel-heading p { margin:4px 0 0; color:var(--muted); font-size:13px; }
+    .region { color:var(--muted); font-size:12px; white-space:nowrap; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th { padding:9px 8px; text-align:left; color:var(--muted); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; border-bottom:1px solid var(--line); }
+    td { padding:11px 8px; border-bottom:1px solid #edf0ec; vertical-align:top; }
+    tbody tr:last-child td { border-bottom:0; }
+    td:last-child, th:last-child { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .service { font-weight:700; }
+    .formula { color:var(--muted); font-size:11px; margin-top:2px; }
+    .total-row td { border-top:1px solid var(--line); font-weight:750; font-size:14px; }
+    .controls { display:grid; gap:17px; }
+    .control { padding-bottom:14px; border-bottom:1px solid #edf0ec; }
+    .control:last-of-type { border:0; padding-bottom:0; }
+    .control-top { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:7px; }
+    .control label { font-weight:650; font-size:13px; }
+    .control small { display:block; color:var(--muted); font-size:11px; margin-top:3px; }
+    select, input[type="number"] { border:1px solid var(--line); border-radius:8px; background:white; color:var(--ink); padding:7px 9px; }
+    select { max-width:155px; }
+    input[type="number"] { width:95px; text-align:right; }
+    .toggle { position:relative; width:42px; height:24px; flex:none; }
+    .toggle input { position:absolute; opacity:0; inset:0; cursor:pointer; }
+    .track { position:absolute; inset:0; border-radius:99px; background:#cbd3cc; transition:.15s; pointer-events:none; }
+    .track:after { content:""; position:absolute; width:18px; height:18px; top:3px; left:3px; border-radius:50%; background:white; box-shadow:0 1px 3px #0002; transition:.15s; }
+    .toggle input:checked + .track { background:var(--green); }
+    .toggle input:checked + .track:after { transform:translateX(18px); }
+    input:focus-visible, select:focus-visible, button:focus-visible { outline:3px solid #7dbb94; outline-offset:2px; }
+    .range-line { display:flex; align-items:center; gap:12px; }
+    input[type="range"] { width:100%; accent-color:var(--green); }
+    .range-value { min-width:54px; text-align:right; font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; }
+    .chart-panel { margin-top:16px; }
+    .bar-group { display:grid; grid-template-columns:98px 1fr 78px; align-items:center; gap:12px; margin:15px 0; font-size:12px; }
+    .bar-label { font-weight:650; }
+    .bar-track { height:14px; background:#edf0ec; border-radius:99px; overflow:hidden; }
+    .bar { height:100%; border-radius:99px; transition:width .2s ease; }
+    .bar.baseline { background:#9aa99d; }
+    .bar.optimized { background:var(--green); }
+    .bar-value { text-align:right; font-variant-numeric:tabular-nums; }
+    .legend { display:flex; gap:16px; color:var(--muted); font-size:11px; margin-top:10px; }
+    .legend span { display:flex; gap:6px; align-items:center; }
+    .swatch { width:9px; height:9px; display:inline-block; border-radius:50%; background:#9aa99d; }
+    .swatch.green { background:var(--green); }
+    .architecture { margin-top:16px; }
+    .flow { display:flex; align-items:stretch; gap:8px; margin-top:14px; overflow-x:auto; padding-bottom:4px; }
+    .node { min-width:105px; flex:1; border:1px solid var(--line); border-radius:10px; padding:12px 10px; background:#fbfcfa; text-align:center; }
+    .node strong { display:block; font-size:12px; }
+    .node span { display:block; color:var(--muted); font-size:10px; margin-top:3px; }
+    .arrow { align-self:center; color:#98a49a; }
+    .footnote { margin:12px 0 0; color:var(--muted); font-size:11px; }
+    .actions { display:flex; align-items:center; gap:10px; }
+    button { cursor:pointer; border:1px solid var(--line); border-radius:8px; padding:8px 12px; color:var(--ink); background:white; font-weight:650; font-size:12px; }
+    button:hover { background:#f7f9f6; }
+    .positive { color:var(--green); }
+    @media(max-width:820px) { .summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .layout { grid-template-columns:1fr; } }
+    @media(max-width:520px) { .shell { padding:20px 14px 40px; } header { flex-direction:column; gap:12px; } .summary { gap:8px; } .metric { min-height:98px; padding:13px; } .metric-value { font-size:23px; } .panel { padding:15px; } .panel-heading { flex-direction:column; gap:6px; } table { font-size:12px; } th,td { padding:9px 5px; } .formula { max-width:165px; } .bar-group { grid-template-columns:75px 1fr 67px; gap:8px; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <div class="eyebrow">Cloud spend planning</div>
+        <h1>FinOps Cost Optimizer</h1>
+      <p class="subtitle">A simple way to see where a cloud bill comes from and explore changes that could lower it.</p>
+      </div>
+      <span class="draft-pill">STEP 2 · PRICING CHECK</span>
+    </header>
+
+    <section class="notice" aria-label="Pricing notice">
+      <div aria-hidden="true">ⓘ</div><div><strong>Learning model — review assumptions before using for a real bill</strong><p>Selected rates have been checked against AWS pricing information for us-east-1. Some items still depend on traffic paths and service configuration; this is an estimate, not an AWS Pricing Calculator quote.</p></div>
+    </section>
+
+    <section class="summary" aria-label="Cost summary">
+      <article class="card metric"><div class="metric-label">Baseline monthly cost</div><div class="metric-value" id="baselineMetric">—</div><div class="metric-note">Original architecture estimate</div></article>
+      <article class="card metric"><div class="metric-label">Scenario monthly cost</div><div class="metric-value" id="optimizedMetric">—</div><div class="metric-note">Changes selected below</div></article>
+      <article class="card metric"><div class="metric-label">Estimated monthly savings</div><div class="metric-value positive" id="savingsMetric">—</div><div class="metric-note" id="savingsNote">Compared with baseline</div></article>
+      <article class="card metric"><div class="metric-label">Cost per 10,000 API requests</div><div class="metric-value" id="unitMetric">—</div><div class="metric-note">Uses 15 million requests/month</div></article>
+    </section>
+
+    <div class="layout">
+      <section class="panel">
+        <div class="panel-heading"><div><h2>Baseline bill</h2><p>Monthly line-item estimate for the starting architecture.</p></div><span class="region">Example region: us-east-1</span></div>
+        <div style="overflow-x:auto">
+          <table aria-label="Baseline monthly cost breakdown">
+            <thead><tr><th>Service</th><th>Draft calculation</th><th>Monthly</th></tr></thead>
+            <tbody id="costRows"></tbody>
+            <tfoot><tr class="total-row"><td colspan="2">Estimated baseline total</td><td id="baselineTotal">—</td></tr></tfoot>
+          </table>
+        </div>
+        <p class="footnote">Draft uses 730 hours/month and decimal GB/TB. Taxes, support, backups, load balancers, monitoring, DNS, and cross-AZ data transfer are not included yet.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><h2>Try cost changes</h2><p>Turn changes on and compare the estimate.</p></div><button id="resetButton" type="button">Reset</button></div>
+        <div class="controls">
+          <div class="control"><div class="control-top"><div><label for="computeSize">Compute size</label><small>Assumes the same number of always-on VMs.</small></div><select id="computeSize"><option value="0.167">t3.xlarge · baseline</option><option value="0.0835">t3.large · 50% of baseline rate</option><option value="0.0418">t3.medium · 25% of baseline rate</option></select></div></div>
+          <div class="control"><div class="control-top"><div><label for="commitToggle">1-year compute commitment</label><small>Illustrative 30% compute discount, pending audit.</small></div><label class="toggle" aria-label="Enable 1-year compute commitment"><input id="commitToggle" type="checkbox"><span class="track"></span></label></div></div>
+          <div class="control"><div class="control-top"><div><label for="cdnToggle">CDN for cacheable content</label><small>Assumes 60% less internet egress. CDN fees are not included, so savings are gross.</small></div><label class="toggle" aria-label="Enable CDN"><input id="cdnToggle" type="checkbox"><span class="track"></span></label></div></div>
+          <div class="control"><div class="control-top"><div><label for="endpointToggle">S3 VPC endpoint</label><small>Assumes all 3 TB of NAT data is S3 traffic; endpoint removes that NAT processing.</small></div><label class="toggle" aria-label="Enable S3 VPC endpoint"><input id="endpointToggle" type="checkbox"><span class="track"></span></label></div></div>
+          <div class="control"><div class="control-top"><div><label for="cacheToggle">Add managed cache</label><small>Illustrative $45/month cache; no database reduction assumed yet.</small></div><label class="toggle" aria-label="Enable managed cache"><input id="cacheToggle" type="checkbox"><span class="track"></span></label></div></div>
+          <div class="control"><div class="control-top"><div><label for="requestsInput">Monthly API requests</label><small>Used to calculate the cost per 10,000 requests.</small></div><input id="requestsInput" type="number" min="0" max="100000000" step="100000" value="15000000" inputmode="numeric"></div></div>
+        </div>
+        <p class="footnote">These toggles are teaching examples. The next assignment stage will audit prices and refine what each option actually saves.</p>
+      </section>
+    </div>
+
+    <section class="panel chart-panel">
+      <div class="panel-heading"><div><h2>Monthly cost comparison</h2><p>Estimated total before and after the selected changes.</p></div></div>
+      <div class="bar-group"><div class="bar-label">Baseline</div><div class="bar-track"><div class="bar baseline" id="baselineBar"></div></div><div class="bar-value" id="baselineBarValue">—</div></div>
+      <div class="bar-group"><div class="bar-label">Scenario</div><div class="bar-track"><div class="bar optimized" id="optimizedBar"></div></div><div class="bar-value" id="optimizedBarValue">—</div></div>
+      <div class="legend"><span><i class="swatch"></i>Baseline</span><span><i class="swatch green"></i>Current scenario</span></div>
+    </section>
+
+    <section class="panel architecture">
+      <div class="panel-heading"><div><h2>Architecture at a glance</h2><p>The services included in this first model.</p></div></div>
+      <div class="flow" aria-label="Users connect to compute, database, storage, and network services">
+        <div class="node"><strong>Users</strong><span>App traffic</span></div><div class="arrow" aria-hidden="true">→</div>
+        <div class="node"><strong>4 × VMs</strong><span>Web / API compute</span></div><div class="arrow" aria-hidden="true">→</div>
+        <div class="node"><strong>PostgreSQL</strong><span>Multi-AZ database</span></div>
+        <div class="node"><strong>S3</strong><span>5 TB object storage</span></div><div class="arrow" aria-hidden="true">↔</div>
+        <div class="node"><strong>NAT + Internet</strong><span>Outbound data</span></div>
+      </div>
+      <p class="footnote">The model keeps the production database Multi-AZ. This draft does not suggest using Spot instances for the database.</p>
+    </section>
+  </main>
+  <script>
+    (() => {
+      const hours = 730;
+      const rates = { compute: 0.167, dbMultiAzInstance: 0.356, dbMultiAzStorage: 0.23, natHour: 0.045, natGb: 0.045, egressGb: 0.09, s3Gb: 0.023, s3Put1k: 0.005, s3Get1k: 0.0004 };
+      const baselineLines = [
+        { name: 'Compute · 4 × t3.xlarge', formula: `4 VMs × ${hours} hr × $${rates.compute.toFixed(3)}/hr`, value: 4 * hours * rates.compute },
+        { name: 'PostgreSQL · Multi-AZ', formula: `${hours} hr × $${rates.dbMultiAzInstance.toFixed(3)}/hr (primary + standby)`, value: hours * rates.dbMultiAzInstance },
+        { name: 'Database storage · Multi-AZ gp3', formula: `500 GB × $${rates.dbMultiAzStorage.toFixed(2)}/GB-mo`, value: 500 * rates.dbMultiAzStorage },
+        { name: 'Database provisioned IOPS', formula: `2,000 requested; within gp3 included 3,000 IOPS`, value: 0 },
+        { name: 'NAT Gateway · hours', formula: `${hours} hr × $${rates.natHour.toFixed(3)}/hr`, value: hours * rates.natHour },
+        { name: 'NAT Gateway · data processing', formula: `3,000 GB × $${rates.natGb.toFixed(3)}/GB`, value: 3000 * rates.natGb },
+        { name: 'Internet data transfer out', formula: `1,900 GB × $${rates.egressGb.toFixed(2)}/GB after shared 100 GB free allowance`, value: 1900 * rates.egressGb },
+        { name: 'S3 Standard storage', formula: `5,000 GB × $${rates.s3Gb.toFixed(3)}/GB-mo`, value: 5000 * rates.s3Gb },
+        { name: 'S3 PUT requests', formula: `500,000 ÷ 1,000 × $${rates.s3Put1k.toFixed(3)}`, value: 500000 / 1000 * rates.s3Put1k },
+        { name: 'S3 GET requests', formula: `2,000,000 ÷ 1,000 × $${rates.s3Get1k.toFixed(4)}`, value: 2000000 / 1000 * rates.s3Get1k },
+      ];
+      const baseline = baselineLines.reduce((sum, line) => sum + line.value, 0);
+      const money = value => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number.isFinite(value) ? value : 0);
+      const rows = document.getElementById('costRows');
+      rows.innerHTML = baselineLines.map(line => `<tr><td><span class="service">${line.name}</span></td><td><div class="formula">${line.formula}</div></td><td>${money(line.value)}</td></tr>`).join('');
+      const byId = id => document.getElementById(id);
+      const toggles = ['commitToggle','cdnToggle','endpointToggle','cacheToggle'];
+      function update() {
+        const computeRate = Number(byId('computeSize').value);
+        const computeRaw = 4 * hours * computeRate;
+        const computeCost = computeRaw * (byId('commitToggle').checked ? 0.70 : 1);
+        const natDataGb = byId('endpointToggle').checked ? 0 : 3000;
+        const egressGb = byId('cdnToggle').checked ? 700 : 1900;
+        const natCost = hours * rates.natHour + natDataGb * rates.natGb;
+        const egressCost = egressGb * rates.egressGb;
+        const cacheCost = byId('cacheToggle').checked ? 45 : 0;
+        const optimized = computeCost + baselineLines.slice(1,4).reduce((sum, line) => sum + line.value, 0) + natCost + egressCost + baselineLines.slice(7).reduce((sum, line) => sum + line.value, 0) + cacheCost;
+        const savings = baseline - optimized;
+        const rawRequests = Number(byId('requestsInput').value);
+        const requestCount = Number.isFinite(rawRequests) ? Math.max(0, Math.min(100000000, rawRequests)) : 0;
+        byId('requestsInput').value = String(requestCount);
+        const unitCost = requestCount === 0 ? null : optimized / requestCount * 10000;
+        byId('baselineMetric').textContent = money(baseline);
+        byId('optimizedMetric').textContent = money(optimized);
+        byId('savingsMetric').textContent = money(savings);
+        byId('savingsNote').textContent = `${baseline > 0 ? (savings / baseline * 100).toFixed(1) : '0.0'}% estimated reduction`;
+        byId('unitMetric').textContent = unitCost === null ? '—' : money(unitCost);
+        byId('baselineTotal').textContent = money(baseline);
+        byId('baselineBarValue').textContent = money(baseline);
+        byId('optimizedBarValue').textContent = money(optimized);
+        byId('baselineBar').style.width = '100%';
+        byId('optimizedBar').style.width = `${Math.max(0, Math.min(100, baseline ? optimized / baseline * 100 : 0))}%`;
+      }
+      [...toggles, 'computeSize'].forEach(id => byId(id).addEventListener('change', update));
+      byId('requestsInput').addEventListener('input', update);
+      byId('resetButton').addEventListener('click', () => {
+        byId('computeSize').value = '0.167';
+        toggles.forEach(id => { byId(id).checked = false; });
+        byId('requestsInput').value = '15000000';
+        update();
+      });
+      update();
+    })();
+  </script>
+</body>
+</html>
